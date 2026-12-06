@@ -1,0 +1,18 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.product.models import Product
+from app.modules.product.repository import ProductRepository
+
+
+class ProductService:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+        self.repository = ProductRepository(self.session)
+
+    async def list_products(self, category: str | None = None) -> list[Product]:
+        """
+        查询保险产品列表
+        :param category: 保险分类，非必填
+        :return:
+        """
+        return await self.repository.find_by_category(category)
