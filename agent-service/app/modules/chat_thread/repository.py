@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.chat_threads.models import ChatThread
+from app.modules.chat_thread.models import ChatThread
 
 
 class ChatThreadRepository:

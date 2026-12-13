@@ -1,8 +1,7 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
-
-from app.common.schemas import CreateAtMixin, UpdateAtMixin
 
 
 class ChatThreadCreate(BaseModel):
@@ -25,7 +24,9 @@ class ChatThreadUpdate(BaseModel):
         return value.strip()
 
 
-class ChatThreadResponse(BaseModel, CreateAtMixin, UpdateAtMixin):
+class ChatThreadResponse(BaseModel):
     """会话响应"""
     id: UUID
     title: str
+    created_at: datetime
+    updated_at: datetime

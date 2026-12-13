@@ -1,8 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.chat_threads.models import ChatThread
-from app.modules.chat_threads.repository import ChatThreadRepository
-from app.modules.chat_threads.schemas import ChatThreadResponse
+from app.modules.chat_thread.models import ChatThread
+from app.modules.chat_thread.repository import ChatThreadRepository
+from app.modules.chat_thread.schemas import ChatThreadResponse
 
 
 class ChatThreadService:
