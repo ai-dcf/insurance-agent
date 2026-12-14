@@ -112,8 +112,8 @@ export function getInsurancePlan(userId: number, planId: string): Promise<unknow
   );
 }
 
-export function listChatThreads(userId: number): Promise<ChatThread[]> {
-  return agentRequest<ChatThread[]>('/chat-threads', userId);
+export function listChatThreads(userId: number, signal?: AbortSignal): Promise<ChatThread[]> {
+  return agentRequest<ChatThread[]>('/chat-threads', userId, { signal });
 }
 
 export function createChatThread(userId: number, title = '保险咨询'): Promise<ChatThread> {

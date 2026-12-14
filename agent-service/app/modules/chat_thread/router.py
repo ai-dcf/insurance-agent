@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Header
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.database import get_session
-from .schemas import *
+from .schemas import ChatThreadCreate, ChatThreadResponse
 from .service import ChatThreadService
 
 router = APIRouter(prefix="/api/v1/chat-threads", tags=["会话管理的接口"])
@@ -12,6 +12,15 @@ router = APIRouter(prefix="/api/v1/chat-threads", tags=["会话管理的接口"]
 
 def get_service(session: AsyncSession = Depends(get_session)):
     return ChatThreadService(session)
+
+
+@router.get("", response_model=list[ChatThreadResponse])
+async def list_chat_threads(
+        user_id: Annotated[int, Header(alias="x-user-id")],
+        service: ChatThreadService = Depends(get_service),
+):
+    """按最近更新时间查询当前用户的会话"""
+    return await service.list_threads(user_id)
 
 
 @router.post("", response_model=ChatThreadResponse)

@@ -8,7 +8,7 @@ from app.common.models import CreateAtMixin, UpdateAtMixin, Base
 
 
 class ChatThread(Base, CreateAtMixin, UpdateAtMixin):
-    __tablename__ = 'chat_thread'
+    __tablename__ = 'chat_threads'
 
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),

@@ -50,6 +50,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loadingThreads, setLoadingThreads] = useState(true);
+  const [creatingThread, setCreatingThread] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,11 +68,16 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
     [messages, pendingInterrupt],
   );
 
-  const loadMessages = useCallback(async (threadId: string) => {
-    setLoadingMessages(true);
+  const openThread = useCallback(async (thread?: ChatThread) => {
+    setActiveThreadId(thread?.id ?? null);
+    setMessages([]);
+    setPendingInterrupt(null);
     setError(null);
+    if (!thread || thread.history_available === false) return;
+
+    setLoadingMessages(true);
     try {
-      const history = await getChatHistory(userId, threadId);
+      const history = await getChatHistory(userId, thread.id);
       setMessages(normalizeHistoryMessages(history.messages));
       setPendingInterrupt(history.interrupt);
     } catch (reason) {
@@ -85,13 +91,9 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
     }
   }, [onSessionExpired, userId]);
 
-  const openThread = useCallback(async (threadId: string) => {
-    setActiveThreadId(threadId);
-    await loadMessages(threadId);
-  }, [loadMessages]);
-
-  const createThread = useCallback(async () => {
+  const createThread = useCallback(async (signal?: AbortSignal) => {
     const thread = await createChatThread(userId);
+    if (signal?.aborted) return thread;
     setThreads((current) => [thread, ...current]);
     setActiveThreadId(thread.id);
     setMessages([]);
@@ -100,6 +102,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
   }, [userId]);
 
   async function startNewThread() {
+    setCreatingThread(true);
     setError(null);
     try {
       await createThread();
@@ -109,6 +112,8 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
         return;
       }
       setError(reason instanceof Error ? reason.message : '新建会话失败');
+    } finally {
+      setCreatingThread(false);
     }
   }
 
@@ -140,11 +145,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
       const nextThreads = threads.filter((thread) => thread.id !== threadId);
       setThreads(nextThreads);
       if (activeThreadId === threadId) {
-        const nextActive = nextThreads[0];
-        setActiveThreadId(nextActive?.id ?? null);
-        setMessages([]);
-        setPendingInterrupt(null);
-        if (nextActive) await loadMessages(nextActive.id);
+        await openThread(nextThreads[0]);
       }
     } catch (reason) {
       if (isUnauthorized(reason)) {
@@ -156,42 +157,34 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
   }
 
   useEffect(() => {
-    let ignore = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     async function loadThreads() {
       setLoadingThreads(true);
       setError(null);
       try {
-        const loaded = await listChatThreads(userId);
-        if (ignore) return;
+        const loaded = await listChatThreads(userId, signal);
+        if (signal.aborted) return;
+        setThreads(loaded);
         if (loaded.length === 0) {
-          const thread = await createChatThread(userId);
-          if (ignore) return;
-          setThreads([thread]);
-          setActiveThreadId(thread.id);
-          setMessages([]);
-          setPendingInterrupt(null);
+          await createThread(signal);
           return;
         }
-        setThreads(loaded);
-        setActiveThreadId(loaded[0].id);
-        await loadMessages(loaded[0].id);
+        await openThread(loaded[0]);
       } catch (reason) {
-        if (!ignore) {
-          if (isUnauthorized(reason)) {
-            onSessionExpired();
-            return;
-          }
-          setError(reason instanceof Error ? reason.message : '会话加载失败');
+        if (signal.aborted) return;
+        if (isUnauthorized(reason)) {
+          onSessionExpired();
+          return;
         }
+        setError(reason instanceof Error ? reason.message : '会话加载失败');
       } finally {
-        if (!ignore) setLoadingThreads(false);
+        if (!signal.aborted) setLoadingThreads(false);
       }
     }
     void loadThreads();
-    return () => {
-      ignore = true;
-    };
-  }, [loadMessages, onSessionExpired, userId]);
+    return () => controller.abort();
+  }, [createThread, openThread, onSessionExpired, userId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -223,9 +216,11 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
     };
   }, [onSessionExpired, planIdsKey, userId]);
 
+  const threadBusy = loadingThreads || loadingMessages || creatingThread || sending;
+
   async function sendMessage() {
     const content = input.trim();
-    if (!content || sending) return;
+    if (!content || threadBusy) return;
     setInput('');
     setSending(true);
     setError(null);
@@ -342,7 +337,14 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
       </header>
       <main className="advisor-workspace">
         <aside className="thread-panel">
-          <Button block type="primary" icon={<PlusOutlined />} onClick={() => void startNewThread()}>
+          <Button
+            block
+            type="primary"
+            icon={<PlusOutlined />}
+            loading={creatingThread}
+            disabled={threadBusy}
+            onClick={() => void startNewThread()}
+          >
             新建咨询
           </Button>
           <div className="thread-list">
@@ -353,7 +355,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
                 className={thread.id === activeThreadId ? 'thread-item is-active' : 'thread-item'}
                 key={thread.id}
               >
-                <button type="button" onClick={() => void openThread(thread.id)}>
+                <button type="button" disabled={threadBusy} onClick={() => void openThread(thread)}>
                   <MessageOutlined />
                   <span className="thread-text">
                     <strong>{thread.title}</strong>
@@ -434,7 +436,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
               value={input}
               autoSize={{ minRows: 1, maxRows: 4 }}
               placeholder="描述你的保险需求，例如：30岁，有医保，预算每年3000元，想配置医疗险和重疾险"
-              disabled={sending}
+              disabled={threadBusy}
               onChange={(event) => setInput(event.target.value)}
               onPressEnter={(event) => {
                 if (!event.shiftKey) {
@@ -443,7 +445,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
                 }
               }}
             />
-            <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={() => void sendMessage()}>
+            <Button type="primary" icon={<SendOutlined />} disabled={threadBusy} loading={sending} onClick={() => void sendMessage()}>
               发送
             </Button>
           </div>

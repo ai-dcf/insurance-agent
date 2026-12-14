@@ -31,6 +31,7 @@ export interface ChatThread {
   title: string;
   created_at: string;
   updated_at: string;
+  history_available?: boolean;
 }
 
 export interface ChatMessage {

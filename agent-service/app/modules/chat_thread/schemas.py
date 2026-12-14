@@ -30,3 +30,4 @@ class ChatThreadResponse(BaseModel):
     title: str
     created_at: datetime
     updated_at: datetime
+    history_available: bool = Field(default=False, description="是否支持读取该会话的历史消息")
