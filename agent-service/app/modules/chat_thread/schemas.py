@@ -11,6 +11,7 @@ class ChatThreadCreate(BaseModel):
     @field_validator('title', mode="before")
     @classmethod
     def normalize_title(cls, value: str) -> str:
+        """在校验标题长度前去掉首尾空白，避免创建只有空白字符的标题。"""
         return value.strip()
 
 
@@ -21,6 +22,7 @@ class ChatThreadUpdate(BaseModel):
     @field_validator('title', mode="before")
     @classmethod
     def normalize_title(cls, value: str) -> str:
+        """在校验新标题长度前去掉首尾空白，避免将标题改为空字符串。"""
         return value.strip()
 
 

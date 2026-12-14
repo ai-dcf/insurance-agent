@@ -39,7 +39,7 @@ class DatabaseSettings(EnvSettings):
     @computed_field
     @property
     def url(self) -> str:
-        # 自动拼接URL路径
+        """根据连接参数生成 SQLAlchemy 异步引擎使用的 PostgreSQL 连接地址。"""
         return PostgresDsn.build(
             scheme="postgresql+asyncpg",
             host=self.host,

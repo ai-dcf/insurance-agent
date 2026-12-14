@@ -14,9 +14,9 @@ configure_logging(settings.logging.level)
 logger = get_logger(__name__)
 
 
-# 生命周期管理（预留）
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """启动时检查数据库连通性，退出或启动失败时释放连接池。"""
     logger.info(f"【{settings.app.name}】应用启动中...")
     from app.infra.database import check_database, close_database
     try:
@@ -47,6 +47,7 @@ app.include_router(chat_thread_router)
 
 @app.get("/health", summary="健康检测接口")
 async def health_check() -> dict[str, str]:
+    """确认应用可以响应 HTTP 请求。此接口不检查数据库连接。"""
     logger.info("执行健康检查")
     return {"status": "ok"}
 

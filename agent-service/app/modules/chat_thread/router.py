@@ -11,6 +11,7 @@ router = APIRouter(prefix="/api/v1/chat-threads", tags=["会话管理的接口"]
 
 
 def get_service(session: AsyncSession = Depends(get_session)):
+    """用当前请求的数据库会话创建会话服务，供路由依赖注入。"""
     return ChatThreadService(session)
 
 

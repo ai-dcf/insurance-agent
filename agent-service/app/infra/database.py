@@ -37,20 +37,21 @@ AsyncSessionFactory = async_sessionmaker(
 
 # 4. 获取session的工具
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """ 为每个 FastAPI 请求创建独立的 AsyncSession，适用于依赖注入。"""
+    """为当前请求提供独立的异步数据库会话，在依赖清理时关闭会话。"""
     async with AsyncSessionFactory() as session:
         yield session
 
 
 # 5. 释放数据库连接池
 async def close_database() -> None:
-    """ 关闭数据库引擎并释放连接池中的连接。应在应用关闭时调用。"""
+    """应用关闭时释放数据库连接池中的空闲连接。"""
     await engine.dispose()
     logger.info("数据库连接池已关闭~")
 
 
 # 6. 数据库健康检查
 async def check_database() -> None:
+    """执行 SELECT 1 验证数据库连接，失败时将异常传给启动流程。"""
     async with engine.connect() as connection:
         await connection.execute(text("SELECT 1"))
     logger.info("数据库连接池初始化成功~✅️")
