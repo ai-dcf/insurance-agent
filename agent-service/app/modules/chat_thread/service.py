@@ -1,7 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.logging import get_logger
 from app.modules.chat_thread.models import ChatThread
 from app.modules.chat_thread.repository import ChatThreadRepository
+
+logger = get_logger(__name__)
 
 
 class ChatThreadService:
@@ -17,4 +20,5 @@ class ChatThreadService:
         async with self.session.begin():
             chat_thread = ChatThread(user_id=user_id, title=title)
             await self.repository.add_chat(chat_thread)
-            return chat_thread
+        logger.info("会话创建成功", thread_id=str(chat_thread.id))
+        return chat_thread

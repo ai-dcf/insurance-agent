@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field, computed_field, PostgresDsn
+from pydantic import Field, PostgresDsn, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # 以当前文件为基准，找向上2级的父目录，也就是项目的根目录
@@ -59,6 +59,9 @@ class LLMSettings(EnvSettings):
 class LoggingSettings(EnvSettings):
     """日志相关配置"""
     level: str = Field(alias="LOGGING_LEVEL", default="INFO")  # 可选值：DEBUG、INFO、WARNING、ERROR、CRITICAL
+    request_body: bool = Field(alias="LOG_REQUEST_BODY", default=False)
+    response_body: bool = Field(alias="LOG_RESPONSE_BODY", default=False)
+    body_max_length: int = Field(alias="LOG_BODY_MAX_LENGTH", default=2048, ge=1, le=65536)
 
 
 class Settings(BaseSettings):

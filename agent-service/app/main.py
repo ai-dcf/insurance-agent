@@ -5,8 +5,9 @@ from fastapi import FastAPI
 
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
-from app.modules.product.router import router as product_router
+from app.middleware.access_log import AccessLogMiddleware
 from app.modules.chat_thread.router import router as chat_thread_router
+from app.modules.product.router import router as product_router
 
 # 初始化日志系统
 configure_logging(settings.logging.level)
@@ -30,6 +31,13 @@ app = FastAPI(
     title=settings.app.name,
     debug=settings.app.debug,
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    AccessLogMiddleware,
+    request_body=settings.logging.request_body,
+    response_body=settings.logging.response_body,
+    body_max_length=settings.logging.body_max_length,
 )
 
 # 创建 app 后注册路由

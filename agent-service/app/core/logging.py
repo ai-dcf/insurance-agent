@@ -53,6 +53,8 @@ def configure_logging(level: str = "INFO") -> None:
     )
 
     # 控制第三方库日志数量
+    # 由中间件统一记录访问日志，避免重复输出含查询参数的 URL。
+    logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
     logging.getLogger("sqlalchemy.engine").setLevel(
         logging.INFO
         if log_level == logging.DEBUG
