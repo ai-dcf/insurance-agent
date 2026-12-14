@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,3 +31,17 @@ class ChatThreadRepository:
         :param chat_thread: 等待写入的会话对象。
         """
         self.session.add(chat_thread)
+
+    async def find_owned(self, thread_id: UUID, user_id: int, ) -> ChatThread | None:
+        """按会话 ID 和用户 ID 查询指定用户的会话。
+
+        :param thread_id: 待查询的会话 ID。
+        :param user_id: 当前用户的 ID。
+        :return: 匹配的会话对象。会话不存在或属于其他用户时返回 None。
+        """
+        return await self.session.scalar(
+            select(ChatThread).where(
+                ChatThread.id == thread_id,
+                ChatThread.user_id == user_id,
+            )
+        )

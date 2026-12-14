@@ -33,3 +33,14 @@ async def create_chat_thread(
     """创建会话"""
 
     return await service.add_chat(user_id, request.title)
+
+@router.patch("/{thread_id}", response_model=ChatThreadResponse)
+async def rename(
+    thread_id: str,
+    request: ChatThreadCreate,
+    user_id: Annotated[int, Header(alias="x-user-id")],
+    service: ChatThreadService = Depends(get_service),
+):
+    """重命名会话"""
+
+    return await service.rename(thread_id, user_id, request.title)

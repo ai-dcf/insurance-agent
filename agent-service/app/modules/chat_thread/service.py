@@ -1,6 +1,9 @@
+from uuid import UUID
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
 from app.modules.chat_thread.models import ChatThread
 from app.modules.chat_thread.repository import ChatThreadRepository
 
@@ -34,3 +37,28 @@ class ChatThreadService:
             await self.repository.add_chat(chat_thread)
         logger.info("会话创建成功", thread_id=str(chat_thread.id))
         return chat_thread
+
+    async def rename(self, thread_id: UUID, user_id: int, title: str) -> ChatThread:
+        """在同一事务中核对会话归属并更新标题，提交成功后记录会话 ID。
+
+        :param thread_id: 待重命名的会话 ID。
+        :param user_id: 当前用户的 ID。
+        :param title: 经过校验的新标题。
+        :return: 从数据库刷新后的会话对象。
+        :raises ChatThreadNotFoundError: 会话不存在或不属于当前用户。
+        """
+        async with self.session.begin():
+            thread = await self.repository.find_owned(thread_id, user_id)
+            if thread is None:
+                # 两种情况统一处理，避免向调用方透露其他用户的会话是否存在。
+                raise ChatThreadNotFoundError
+
+            thread.title = title
+
+            # 当前会话配置了 autoflush=False，先执行 UPDATE，避免 refresh 覆盖未写入的标题。
+            await self.session.flush()
+            # 重新读取数据库中的字段，包括更新时生成的 updated_at。
+            await self.session.refresh(thread)
+
+        logger.info("会话重命名成功", thread_id=str(thread.id))
+        return thread
