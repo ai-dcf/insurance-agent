@@ -1,3 +1,4 @@
+import sys
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -5,6 +6,7 @@ from fastapi import FastAPI
 
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
+from app.infra.checkpointer import init_checkpointer, close_checkpointer
 from app.middleware.access_log import AccessLogMiddleware
 from app.modules.chat_thread.router import router as chat_thread_router
 from app.modules.product.router import router as product_router
@@ -21,9 +23,11 @@ async def lifespan(app: FastAPI):
     from app.infra.database import check_database, close_database
     try:
         await check_database()
+        await init_checkpointer()
         yield
     finally:
         logger.info("应用关闭中... ")
+        await close_checkpointer()
         await close_database()
 
 
@@ -57,5 +61,6 @@ if __name__ == "__main__":
         "app.main:app",
         host=settings.app.host,
         port=settings.app.port,
-        reload=False
+        reload=False,
+        loop= "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
     )
