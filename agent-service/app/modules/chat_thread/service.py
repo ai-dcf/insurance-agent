@@ -62,3 +62,16 @@ class ChatThreadService:
 
         logger.info("会话重命名成功", thread_id=str(thread.id))
         return thread
+
+    async def delete_chat(self, thread_id: UUID, user_id: int) -> None:
+        """
+        删除会话的功能
+        :param thread_id: 会话id
+        :param user_id: 用户id
+        :return:
+        """
+        async with self.session.begin():
+            thread = await self.repository.find_owned(thread_id, user_id)
+            if thread is None:
+                raise ChatThreadNotFoundError
+            return await self.repository.delete(thread)

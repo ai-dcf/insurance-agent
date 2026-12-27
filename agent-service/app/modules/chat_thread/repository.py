@@ -45,3 +45,10 @@ class ChatThreadRepository:
                 ChatThread.user_id == user_id,
             )
         )
+
+    async def delete(self, chat_thread: ChatThread ) -> None:
+        """
+        删除会话的方法
+        :param chat_thread: 会话对象
+        """
+        return await self.session.delete(chat_thread)

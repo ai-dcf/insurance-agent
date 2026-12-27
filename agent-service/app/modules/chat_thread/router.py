@@ -1,6 +1,7 @@
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.database import get_session
@@ -36,7 +37,7 @@ async def create_chat_thread(
 
 @router.patch("/{thread_id}", response_model=ChatThreadResponse)
 async def rename(
-    thread_id: str,
+    thread_id: UUID,
     request: ChatThreadCreate,
     user_id: Annotated[int, Header(alias="x-user-id")],
     service: ChatThreadService = Depends(get_service),
@@ -44,3 +45,13 @@ async def rename(
     """重命名会话"""
 
     return await service.rename(thread_id, user_id, request.title)
+
+@router.delete("/{thread_id}", status_code=status.HTTP_204_NO_CONTENT,)
+async def delete(
+    thread_id: UUID,
+    user_id: Annotated[int, Header(alias="x-user-id")],
+    service: ChatThreadService = Depends(get_service),
+):
+    """删除会话"""
+
+    return await service.delete_chat(thread_id, user_id)
