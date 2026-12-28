@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI
 
+from app.agents.insurance_advisor import init_insurance_agent
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
 from app.infra.checkpointer import init_checkpointer, close_checkpointer
@@ -22,8 +23,15 @@ async def lifespan(app: FastAPI):
     logger.info(f"【{settings.app.name}】应用启动中...")
     from app.infra.database import check_database, close_database
     try:
+        # 1.检查业务数据库连接
         await check_database()
-        await init_checkpointer()
+
+        # 2.初始化Checkpointer
+        checkpointer = await init_checkpointer()
+
+        # 3.初始化保险顾问Agent
+        app.state.agent = init_insurance_agent(checkpointer)
+
         yield
     finally:
         logger.info("应用关闭中... ")
@@ -62,5 +70,5 @@ if __name__ == "__main__":
         host=settings.app.host,
         port=settings.app.port,
         reload=False,
-        loop= "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
+        loop="asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
     )

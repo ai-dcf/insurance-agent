@@ -61,6 +61,13 @@ class LLMSettings(EnvSettings):
     """模型相关配置"""
     api_key: str = Field(alias="DEEPSEEK_API_KEY")
     chat_model: str = Field(alias="CHAT_MODEL", default="deepseek-v4-flash")
+    model_provider: str = Field(alias="MODEL_PROVIDER", default="deepseek")
+    enable_thinking: str = Field(alias="ENABLE_THINKING", default="disabled")
+
+    @computed_field
+    @property
+    def extra_body(self) -> dict:
+        return {"thinking": {"type": self.enable_thinking}}
 
 
 class LoggingSettings(EnvSettings):
