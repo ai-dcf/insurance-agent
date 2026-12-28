@@ -32,5 +32,6 @@ def init_insurance_agent(checkpointer: AsyncPostgresSaver):
         system_prompt=SYSTEM_PROMPT,
         checkpointer=checkpointer,
     )
+
     logger.info("保险顾问Agent初始化成功~✅️")
     return agent
