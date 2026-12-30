@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -33,3 +34,15 @@ class ChatThreadResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     history_available: bool = Field(default=False, description="是否支持读取该会话的历史消息")
+
+
+class ChatMessageResponse(BaseModel):
+    """历史消息"""
+    role: Literal['user', 'assistant']
+    content: str
+
+
+class ChatHistoryResponse(BaseModel):
+    """会话历史响应"""
+    thread_id: UUID
+    messages: list[ChatMessageResponse]
